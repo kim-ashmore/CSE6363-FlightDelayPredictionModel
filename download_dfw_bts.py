@@ -9,8 +9,16 @@ Months BTS has not published yet are skipped automatically.
 import io, zipfile, time, requests, pandas as pd
 
 YEARS = [ 2025, 2026]
-KEEP = ["Year","Month","DayofMonth","DayOfWeek","FlightDate","Reporting_Airline","Origin","Dest",
-        "CRSDepTime","CRSElapsedTime","Distance","DepDelay","DepDel15","Cancelled","Diverted"]
+# KEEP = ["Year","Month","DayofMonth","DayOfWeek","FlightDate","Reporting_Airline","Origin","Dest",
+#         "CRSDepTime","CRSElapsedTime","Distance","DepDelay","DepDel15","Cancelled","Diverted"]
+KEEP = [
+    "FlightDate", "DayOfWeek", "Month", "Reporting_Airline",
+    "Origin", "Dest",
+    "CRSDepTime", "DepTime", "DepDelay", "TaxiOut",
+    "CRSArrTime", "ArrTime", "ArrDelay", "ArrDel15","DepDel15", "TaxiIn",
+    "Cancelled", "Diverted", "CRSElapsedTime", "Distance",
+    "CarrierDelay", "WeatherDelay", "NASDelay", "SecurityDelay", "LateAircraftDelay",
+]
 
 URL = ("https://transtats.bts.gov/PREZIP/"
        "On_Time_Reporting_Carrier_On_Time_Performance_1987_present_{y}_{m}.zip")
@@ -30,14 +38,18 @@ for y in YEARS:
             with z.open(name) as f:
                 df = pd.read_csv(f, usecols=lambda c: c in KEEP, low_memory=False)
         # reset dataframe to only flights originating from DFW
-        df = df[df["Origin"] == "DFW"]
+        df_filtered = df[(df["Dest"] == "DFW") | (df["Origin"] == "DFW")]
+        # df = df[df["Origin"] == "DFW" or df['Dest']=='DFW']
+        # df_a = df_a[df["Dest"] == "DFW"]
         print(f"{y}-{m:02d}: {len(df):,} DFW departures")
-        dfw_df.append(df)
-        time.sleep(1)
+        dfw_df.append(df_filtered)
+        # dfw_df.append(df_a)
+
+        time.sleep(2)
 
 if not dfw_df:
     raise SystemExit("Nothing downloaded. Use manual download instead.")
 out = pd.concat(dfw_df, ignore_index=True)
-out.to_csv("dfw_departures.csv", index=False)
-print(f"\nSaved dfw_departures.csv with {len(out):,} rows "
+out.to_csv("dfw_departures_and_arrivals_02.csv", index=False)
+print(f"\nSaved dfw_departures_and_arrivalses.csv with {len(out):,} rows "
       f"({out.FlightDate.min()} to {out.FlightDate.max()})")
